@@ -4,6 +4,18 @@ The client for **AuctionX**, a real-time cricket player auction platform. Built 
 
 🔗 **Live Demo:** https://auctionsx.tech/
 
+<img width="474" height="355" alt="Screenshot 2026-10-13 163016" src="https://github.com/user-attachments/assets/cc5cce05-ed95-4b0e-b7a5-53f9a0680d3c" />
+
+
+
+<img width="956" height="431" alt="Screenshot 2026-10-13 164757" src="https://github.com/user-attachments/assets/5564fac5-e0f8-4064-8d10-e808980448a1" />
+<img width="308" height="439" alt="Screenshot 2026-10-13 100707" src="https://github.com/user-attachments/assets/2a7ffb62-654a-4e72-91fb-1baa9e710f13" />
+
+
+<img width="679" height="434" alt="Screenshot 2026-10-14 172309" src="https://github.com/user-attachments/assets/8f06cfbf-446b-4dae-abf8-a58428ee0625" />
+
+
+
 ---
 
 ## ✨ What This App Does
@@ -77,6 +89,12 @@ Two supported modes, switchable mid-auction:
 * **Organizer-controlled** — organizer taps a captain's button to place bids on their behalf
 * **Captain self-bid** — captains bid directly from their own screen, validated with a session token
 
+  
+
+**  ## Budget bid Cap**
+
+  
+
 ### 🔊 Sound Engine
 
 The `useAuctionSounds` hook builds every effect from raw oscillators — no MP3s:
@@ -90,6 +108,9 @@ Sounds are unlocked on the first user gesture to satisfy browser autoplay polici
 ### 📊 Live Dashboard
 
 Every `SOLD` event triggers a dashboard rebuild on the backend; the frontend's Zustand store updates all subscribed components instantly, with animated team budget progress bars.
+
+<img width="942" height="933" alt="image" src="https://github.com/user-attachments/assets/112a8835-6566-4b8d-bfa5-5d1fe9dedac7" />
+
 
 ### 👀 Spectator Mode
 
@@ -110,6 +131,11 @@ Purpose-built for TV/stadium display:
 * Team spend breakdown by tier and role
 * MVP score: `(soldPrice / basePrice) × tierMultiplier × log(bidCount)`
 * Auction pace tracker (bids per player)
+
+  <img width="944" height="420" alt="Screenshot 2026-10-14 190101" src="https://github.com/user-attachments/assets/fe57aad0-d55e-4181-9dd0-71dadaa0b87f" />
+
+
+
 
 ---
 
