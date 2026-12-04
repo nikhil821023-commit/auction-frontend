@@ -3,6 +3,7 @@ import { useNavigate, useSearchParams } from 'react-router-dom'
 import { motion } from 'framer-motion'
 import toast from 'react-hot-toast'
 import { getTournamentByCode } from '../api/tournamentApi'
+import { addTeamToLobby } from '../api/lobbyApi'
 import { useAuctionStore } from '../store/auctionStore'
 import { multipartApi } from '../api/axios'
 
@@ -107,7 +108,16 @@ export default function TeamRegister() {
       // Do NOT turn this browser into a captain session. Just clear the
       // form so the organizer can add the next team.
       if (openedFromLobby) {
-        toast.success(`Team "${team.teamName}" added`, { id: toastId })
+        try {
+          await addTeamToLobby(tournament.id, team.id)
+          toast.success(`Team "${team.teamName}" added to the lobby`, { id: toastId })
+        } catch (lobbyErr) {
+          toast.error(
+            `Team "${team.teamName}" was saved but could not be added to the lobby. ` +
+            (lobbyErr.response?.data?.error || ''),
+            { id: toastId, duration: 6000 }
+          )
+        }
         setForm(EMPTY_FORM)
         setLogo(null)
         setFormKey((k) => k + 1)
