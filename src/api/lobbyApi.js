@@ -5,3 +5,4 @@ export const getLobbyStatus= (tournamentId)          => api.get(`/lobby/${tourna
 export const saveSettings  = (tournamentId, settings)=> api.post(`/lobby/${tournamentId}/settings`, settings)
 export const getSettings   = (tournamentId)          => api.get(`/lobby/${tournamentId}/settings`)
 export const startAuction  = (tournamentId)          => api.post(`/lobby/${tournamentId}/start`)
+export const addTeamToLobby = (tournamentId, teamId) => api.post(`/lobby/${tournamentId}/add-team/${teamId}`)
