@@ -1,29 +1,47 @@
-import { useState } from 'react'
-import { useNavigate } from 'react-router-dom'
+import { useState, useEffect } from 'react'
+import { useNavigate, useSearchParams } from 'react-router-dom'
 import { motion } from 'framer-motion'
 import toast from 'react-hot-toast'
-import { registerTeam } from '../api/teamApi'
 import { getTournamentByCode } from '../api/tournamentApi'
 import { useAuctionStore } from '../store/auctionStore'
 import { multipartApi } from '../api/axios'
+
+const EMPTY_FORM = {
+  teamName:     '',
+  captainName:  '',
+  captainEmail: '',
+  captainPhone: '',
+  teamColor:    '#e63946'
+}
 
 export default function TeamRegister() {
   const navigate = useNavigate()
   const { setTeam, setTournament, setRole } = useAuctionStore()
 
-  const [logo, setLogo]                     = useState(null)
-  const [joinCode, setJoinCode]             = useState('')
-  const [tournament, setLocalTournament]    = useState(null)
-  const [findingTournament, setFinding]     = useState(false)
-  const [registering, setRegistering]       = useState(false)
+  // ── Opened from the organizer's lobby ("+ Add team" button) ───────
+  // URL looks like /team/register?code=ABC123&from=lobby
+  const [params]          = useSearchParams()
+  const openedFromLobby   = params.get('from') === 'lobby'
+  const [formKey, setFormKey] = useState(0)   // bumping this clears the file input
 
-  const [form, setForm] = useState({
-    teamName:     '',
-    captainName:  '',
-    captainEmail: '',
-    captainPhone: '',
-    teamColor:    '#e63946'
-  })
+  const [logo, setLogo]                  = useState(null)
+  const [joinCode, setJoinCode]          = useState(
+    (params.get('code') || '').toUpperCase()
+  )
+  const [tournament, setLocalTournament] = useState(null)
+  const [findingTournament, setFinding]  = useState(false)
+  const [registering, setRegistering]    = useState(false)
+  const [form, setForm]                  = useState(EMPTY_FORM)
+
+  // ── Auto-find the tournament when the code comes from the link ────
+  useEffect(() => {
+    const code = (params.get('code') || '').trim().toUpperCase()
+    if (!code) return
+    getTournamentByCode(code)
+      .then((res) => setLocalTournament(res.data))
+      .catch(() => toast.error('Tournament not found. Check the code.'))
+    // eslint-disable-next-line
+  }, [])
 
   // ── Find tournament by join code ──────────────────────────────────
   const handleFindTournament = async () => {
@@ -35,13 +53,12 @@ export default function TeamRegister() {
     try {
       const res = await getTournamentByCode(joinCode.trim().toUpperCase())
       setLocalTournament(res.data)
-      toast.success(`✅ Found: ${res.data.name}`)
+      toast.success(`Found: ${res.data.name}`)
     } catch (err) {
       console.error('Find tournament error:', err)
-      // Show exactly what the server says
       const msg = err.response?.data?.message
              || err.response?.data
-             || 'Tournament not found — check your join code'
+             || 'Tournament not found. Check your join code'
       toast.error(String(msg))
       setLocalTournament(null)
     } finally {
@@ -66,7 +83,6 @@ export default function TeamRegister() {
     const toastId = toast.loading('Registering team...')
 
     try {
-      // Build multipart form manually for reliability
       const formData = new FormData()
       formData.append(
         'data',
@@ -77,30 +93,40 @@ export default function TeamRegister() {
             captainEmail: form.captainEmail.trim(),
             captainPhone: form.captainPhone.trim(),
             teamColor:    form.teamColor,
-            tournamentId: tournament.id   // ← KEY: use tournament.id from state
+            tournamentId: tournament.id
           })],
           { type: 'application/json' }
         )
       )
       if (logo) formData.append('logo', logo)
 
-      const res = await multipartApi.post('/teams', formData)
+      const res  = await multipartApi.post('/teams', formData)
       const team = res.data
 
-      // Store in global state so lobby/auction pages can access
+      // ── Organizer adding teams from the lobby ───────────────────
+      // Do NOT turn this browser into a captain session. Just clear the
+      // form so the organizer can add the next team.
+      if (openedFromLobby) {
+        toast.success(`Team "${team.teamName}" added`, { id: toastId })
+        setForm(EMPTY_FORM)
+        setLogo(null)
+        setFormKey((k) => k + 1)
+        return
+      }
+
+      // ── Normal captain flow (unchanged) ─────────────────────────
       setTeam({
         ...team,
-        tournament: tournament   // attach tournament to team for lobby use
+        tournament: tournament
       })
       setTournament(tournament)
       setRole('CAPTAIN')
 
       toast.success(
-        `✅ Team "${team.teamName}" registered! Joining lobby...`,
+        `Team "${team.teamName}" registered! Joining lobby...`,
         { id: toastId }
       )
 
-      // Navigate to captain lobby
       navigate(`/captain/lobby/${tournament.id}`)
 
     } catch (err) {
@@ -121,7 +147,9 @@ export default function TeamRegister() {
         initial={{ opacity: 0, y: 30 }}
         animate={{ opacity: 1, y: 0 }}
       >
-        <h2 className="form-title">🧢 Register Your Team</h2>
+        <h2 className="form-title">
+          {openedFromLobby ? 'Add a Team' : 'Register Your Team'}
+        </h2>
 
         {/* ── Step 1: Find tournament ── */}
         <div style={{ marginBottom: '1.2rem' }}>
@@ -164,8 +192,10 @@ export default function TeamRegister() {
           </motion.div>
         )}
 
-        {/* ── Step 2: Team details form ── */}
-        <form onSubmit={handleSubmit} className="form-grid">
+        {/* ── Step 2: Team details form ──
+            key={formKey} remounts the form after each lobby add, which also
+            clears the file input ── */}
+        <form key={formKey} onSubmit={handleSubmit} className="form-grid">
           <div className="form-group">
             <label>Team Name</label>
             <input
@@ -235,13 +265,26 @@ export default function TeamRegister() {
             whileHover={{ scale: 1.02 }}
             whileTap={{ scale: 0.98 }}
           >
-            {registering ? 'Registering...' : 'Register Team →'}
+            {registering
+              ? (openedFromLobby ? 'Adding...' : 'Registering...')
+              : (openedFromLobby ? 'Add Team' : 'Register Team →')}
           </motion.button>
+
+          {/* Only for the lobby tab: close it and go back to the lobby */}
+          {openedFromLobby && (
+            <button
+              type="button"
+              className="btn-secondary full-width"
+              onClick={() => window.close()}
+            >
+              Done, back to lobby
+            </button>
+          )}
 
           {!tournament && (
             <p style={{ textAlign:'center', color:'var(--text-dim)',
               fontSize:'0.82rem', marginTop:'-0.5rem' }}>
-              ⬆ Find tournament first using the join code
+              Find the tournament first using the join code
             </p>
           )}
         </form>
