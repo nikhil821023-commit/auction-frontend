@@ -150,11 +150,25 @@ export default function LobbyOrganizer() {
             )}
           </div>
 
+          
           {tournament && (
             <div className="join-code-display">
               Share Code: <strong>{tournament.joinCode}</strong>
-            </div>
-          )}
+             <button
+               className="btn-accent"
+               style={{ marginLeft: '1rem' }}
+               onClick={() =>
+                 window.open(`/team/register?code=${tournament.joinCode}&from=lobby`, '_blank')
+               }
+            >
+               + Add team
+            </button>
+         </div>
+        )}
+
+          
+
+         
         </motion.div>
       </div>
     </div>
